@@ -38,8 +38,10 @@ Cada paso es independiente: el panel muestra «—» o un aviso donde falte una 
 
 1. **Supabase.** Crea un proyecto, pega `supabase/migrations/0001_init.sql` en el SQL Editor y
    ejecútalo. Copia `.env.example` a `.env` y rellena `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`.
-2. **Da de alta las webs** en la tabla `sites` (Table Editor o el `insert` de ejemplo al final del
-   SQL). Con `slug`, `name` y `url` ya funciona la disponibilidad: `npm run collect:uptime`.
+2. **Da de alta las webs** desde el panel con «Añadir web» (o en la tabla `sites` de Supabase).
+   Con nombre y dirección ya funciona la disponibilidad: `npm run collect:uptime`. El resto de
+   datos (Umami, Search Console, clave de WordPress, caducidad del dominio) se completa después
+   en «Editar datos», desde la ficha de cada web.
 3. **PageSpeed.** Crea una clave de API de PageSpeed Insights en Google Cloud Console →
    `PAGESPEED_API_KEY`. Prueba con `npm run collect:pagespeed`.
 4. **Analítica (Umami).** Hoy las webs no tienen analítica. Umami es de código abierto, no usa
@@ -89,8 +91,9 @@ un WordPress. Conviene activarlos de uno en uno siguiendo el orden de arriba.
 
 - GitHub Actions puede retrasar varios minutos las tareas programadas: la disponibilidad es
   orientativa, no un monitor al segundo.
-- La caducidad del dominio se anota a mano en `domain_expires`.
-- Las webs se dan de alta en Supabase; aún no hay formulario en el panel.
+- La caducidad del dominio se anota a mano en «Editar datos».
+- Las webs no se pueden borrar desde el panel (borrarla elimina todo su historial): se hace en
+  Supabase.
 - El acceso es una única contraseña. Si más adelante los clientes entran a ver su web, hay que
   pasar a usuarios (Supabase Auth).
 - El plan gratuito (Hobby) de Vercel es solo para uso personal no comercial; para un panel de

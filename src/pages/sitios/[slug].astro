@@ -23,6 +23,7 @@ const field = m?.field_lcp_ms != null;
 const sslDays = daysUntil(state?.ssl_valid_to, d.now), domDays = daysUntil(site.domain_expires, d.now);
 const updates = wp ? [...(wp.plugin_updates ?? []), ...(wp.theme_updates ?? [])] : [];
 const period = prevMonth(d.now);
+const created = Astro.url.searchParams.has('alta'), saved = Astro.url.searchParams.has('guardado');
 const scores = [['Rendimiento', 'performance'], ['Accesibilidad', 'accessibility'], ['Buenas prácticas', 'best_practices'], ['SEO', 'seo']];
 ---
 <Base title={site.name} mode={d.mode}>
@@ -30,7 +31,9 @@ const scores = [['Rendimiento', 'performance'], ['Accesibilidad', 'accessibility
     <section class="hero">
       <p class="small muted crumbs"><a href="/">Webs</a> / {site.client_name ?? 'Sin cliente'}</p>
       <h1>{site.name}</h1>
-      <p class="mono"><a href={site.url} rel="noopener" target="_blank">{host(site.url)}</a></p>
+      <p class="mono links"><a href={site.url} rel="noopener" target="_blank">{host(site.url)}</a><a class="edit" href={`/sitios/${site.slug}/editar`}>Editar datos</a></p>
+      {created && <p class="notice" role="status">Web dada de alta. Los datos irán apareciendo según pasen los recolectores: la disponibilidad en unos 15 minutos y el resto al día siguiente.</p>}
+      {saved && <p class="notice" role="status">Cambios guardados.</p>}
       <div class="state">
         {state
           ? <Status level={state.last_ok ? 'ok' : 'crit'} label={state.last_ok ? `En línea, ${num(state.last_ms)} ms` : `Caída: ${state.last_error}`} />
@@ -142,7 +145,7 @@ const scores = [['Rendimiento', 'performance'], ['Accesibilidad', 'accessibility
             )}
             <p class="small muted">Leído {ago(d.wpTakenAt, d.now)}.</p>
           </>
-        ) : <p class="muted">Instala el plugin de estado en esta web y guarda su clave en wp_token (pasos en el README).</p>}
+        ) : <p class="muted">Instala el plugin de estado en esta web y guarda su clave en <a href={`/sitios/${site.slug}/editar`}>Editar datos</a> (pasos en el README).</p>}
       </section>
 
       <section>
@@ -160,13 +163,15 @@ const scores = [['Rendimiento', 'performance'], ['Accesibilidad', 'accessibility
             {d.sent[0] && <p class="small muted">Último enviado: {monthName(d.sent[0].period)}, {ago(d.sent[0].sent_at, d.now)}.</p>}
             <p><a class="button" href={`/informes/${site.slug}?mes=${period}`}>Preparar informe de {monthName(period)}</a></p>
           </>
-        ) : <p class="muted">Esta web no tiene correo de cliente. Añádelo en client_email para poder enviar informes.</p>}
+        ) : <p class="muted">Esta web no tiene correo de cliente. <a href={`/sitios/${site.slug}/editar`}>Añádelo</a> para poder enviar informes.</p>}
       </section>
     </div>
   </main>
 </Base>
 
 <style>
+  .links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: baseline; }
+  .edit { font-family: var(--font); font-size: 0.875rem; color: var(--soft); }
     .state { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: baseline; margin-top: 0.5rem; }
   .issues { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.25rem; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 0.5rem; }

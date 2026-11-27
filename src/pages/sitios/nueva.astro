@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro';
+import SiteForm from '../../components/SiteForm.astro';
+import { mode } from '../../../lib/store.mjs';
+import { emptySite, readSiteForm, createSite } from '../../../lib/sites.mjs';
+
+const m = mode();
+const disabled = m === 'demo' ? 'En modo demo no se guardan webs. Conecta Supabase o crea data/local.json (pasos en el README).' : '';
+let values = emptySite(), errors = {}, saveError = '';
+
+if (Astro.request.method === 'POST' && !disabled) {
+  const r = readSiteForm(await Astro.request.formData());
+  ({ values, errors } = r);
+  if (r.row) {
+    try {
+      const res = await createSite(r.row);
+      errors = res.errors;
+      if (!Object.keys(errors).length) return Astro.redirect(`/sitios/${r.row.slug}?alta=1`, 303);
+    } catch (e) {
+      saveError = e.message;
+    }
+  }
+  if (Object.keys(errors).length || saveError) Astro.response.status = 422;
+}
+---
+<Base title="Añadir web" mode={m}>
+  <main>
+    <section class="hero">
+      <p class="small muted crumbs"><a href="/">Webs</a> / Nueva</p>
+      <h1>Añadir web</h1>
+      <p class="muted">Con el nombre y la dirección basta para empezar a vigilar que responde.</p>
+    </section>
+    {saveError && <p class="notice error" role="alert">No se pudo guardar: {saveError}</p>}
+    <SiteForm values={values} errors={errors} disabled={disabled} submitLabel="Añadir web" />
+  </main>
+</Base>

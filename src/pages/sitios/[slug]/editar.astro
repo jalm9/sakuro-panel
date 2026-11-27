@@ -1,0 +1,39 @@
+---
+import Base from '../../../layouts/Base.astro';
+import SiteForm from '../../../components/SiteForm.astro';
+import { all, mode } from '../../../../lib/store.mjs';
+import { siteToForm, readSiteForm, updateSite } from '../../../../lib/sites.mjs';
+
+const [site] = await all('sites', { eq: { slug: Astro.params.slug } });
+if (!site) return new Response('No existe esa web.', { status: 404 });
+
+const m = mode();
+const disabled = m === 'demo' ? 'En modo demo no se guardan cambios. Conecta Supabase o crea data/local.json (pasos en el README).' : '';
+// La clave de WordPress no se vuelve a mostrar: el campo sale vacío.
+let values = { ...siteToForm(site), wp_token: '' }, errors = {}, saveError = '';
+
+if (Astro.request.method === 'POST' && !disabled) {
+  const r = readSiteForm(await Astro.request.formData(), { editing: true });
+  values = { ...r.values, slug: site.slug };
+  errors = r.errors;
+  if (r.row) {
+    try {
+      await updateSite(site.slug, r.row);
+      return Astro.redirect(`/sitios/${site.slug}?guardado=1`, 303);
+    } catch (e) {
+      saveError = e.message;
+    }
+  }
+  Astro.response.status = 422;
+}
+---
+<Base title={`Editar ${site.name}`} mode={m}>
+  <main>
+    <section class="hero">
+      <p class="small muted crumbs"><a href="/">Webs</a> / <a href={`/sitios/${site.slug}`}>{site.name}</a></p>
+      <h1>Editar {site.name}</h1>
+    </section>
+    {saveError && <p class="notice error" role="alert">No se pudo guardar: {saveError}</p>}
+    <SiteForm values={values} errors={errors} editing hasToken={Boolean(site.wp_token)} disabled={disabled} submitLabel="Guardar cambios" cancelHref={`/sitios/${site.slug}`} />
+  </main>
+</Base>

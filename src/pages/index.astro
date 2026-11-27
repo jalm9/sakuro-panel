@@ -13,7 +13,7 @@ const n = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 let headline, sub = '';
 if (!rows.length) {
   headline = 'Todavía no hay ninguna web dada de alta.';
-  sub = 'Añade la primera en la tabla sites de Supabase.';
+  sub = 'Añade la primera y el panel empezará a vigilarla.';
 } else if (down.length) {
   const first = down[0];
   headline = down.length === 1
@@ -33,6 +33,7 @@ const label = (r) => (r.state?.last_ok === false ? 'Caída' : r.level === 'crit'
     <section class="hero">
       <h1>{headline}</h1>
       {sub && <p class="muted">{sub}</p>}
+      <p><a class="button" href="/sitios/nueva">Añadir web</a></p>
     </section>
 
     {rows.length > 0 && (

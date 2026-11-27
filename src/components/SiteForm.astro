@@ -1,0 +1,163 @@
+---
+// Formulario de alta y edición de una web. Lo comparten /sitios/nueva y /sitios/[slug]/editar.
+import { PLATFORMS } from '../../lib/sites.mjs';
+import FieldError from './FieldError.astro';
+
+const { values, errors = {}, editing = false, hasToken = false, disabled = false, submitLabel, cancelHref = '/' } = Astro.props;
+const aria = (k, hint) => ({
+  'aria-invalid': errors[k] ? 'true' : undefined,
+  'aria-describedby': [errors[k] && `${k}-error`, hint && `${k}-hint`].filter(Boolean).join(' ') || undefined,
+});
+const count = Object.keys(errors).length;
+---
+<form method="post" class="site-form" novalidate data-editing={editing ? '1' : undefined}>
+  {count > 0 && (
+    <p class="notice error" role="alert">
+      {count === 1 ? 'Hay un campo que revisar.' : `Hay ${count} campos que revisar.`}
+    </p>
+  )}
+
+  <fieldset>
+    <legend>La web</legend>
+    <div class="field">
+      <label for="name">Nombre</label>
+      <input id="name" name="name" value={values.name} required maxlength="120" autocomplete="off" {...aria('name')} />
+      <FieldError name="name" errors={errors} />
+    </div>
+    <div class="field">
+      <label for="url">Dirección</label>
+      <input id="url" name="url" type="url" inputmode="url" value={values.url} required placeholder="https://www.ejemplo.es" class="mono-input" {...aria('url')} />
+      <FieldError name="url" errors={errors} />
+    </div>
+    <div class="field">
+      <label for="slug">Identificador</label>
+      {editing
+        ? <p class="mono static" id="slug">{values.slug}</p>
+        : <input id="slug" name="slug" value={values.slug} maxlength="60" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="se-propone-desde-el-nombre" class="mono-input" autocomplete="off" spellcheck="false" {...aria('slug', true)} />}
+      <p class="hint" id="slug-hint">{editing ? 'No se puede cambiar: es la referencia de todo el historial de la web.' : 'Aparece en las direcciones del panel. No se puede cambiar después.'}</p>
+      <FieldError name="slug" errors={errors} />
+    </div>
+    <div class="field">
+      <span class="label" id="platform-label">Plataforma</span>
+      <div class="choices" role="radiogroup" aria-labelledby="platform-label">
+        {PLATFORMS.map(([v, l]) => (
+          <label class="choice"><input type="radio" name="platform" value={v} checked={values.platform === v} /> {l}</label>
+        ))}
+      </div>
+      <FieldError name="platform" errors={errors} />
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Cliente e informe</legend>
+    <div class="field">
+      <label for="client_name">Cliente <span class="opt">opcional</span></label>
+      <input id="client_name" name="client_name" value={values.client_name} maxlength="120" autocomplete="off" {...aria('client_name')} />
+    </div>
+    <div class="field">
+      <label for="client_email">Correo del cliente <span class="opt">opcional</span></label>
+      <input id="client_email" name="client_email" type="email" value={values.client_email} maxlength="200" autocomplete="off" {...aria('client_email', true)} />
+      <p class="hint" id="client_email-hint">A quien va el informe mensual.</p>
+      <FieldError name="client_email" errors={errors} />
+    </div>
+    <label class="choice check">
+      <input type="checkbox" name="report_enabled" checked={values.report_enabled} />
+      <span>Incluir en el informe mensual del día 1</span>
+    </label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Fuentes de datos <span class="opt">todas opcionales; se pueden añadir más tarde</span></legend>
+    <div class="field">
+      <label for="umami_website_id">ID de la web en Umami</label>
+      <input id="umami_website_id" name="umami_website_id" value={values.umami_website_id} maxlength="100" class="mono-input" autocomplete="off" spellcheck="false" {...aria('umami_website_id')} />
+    </div>
+    <div class="field">
+      <label for="gsc_property">Propiedad de Search Console</label>
+      <input id="gsc_property" name="gsc_property" value={values.gsc_property} maxlength="300" placeholder="sc-domain:ejemplo.es" class="mono-input" autocomplete="off" spellcheck="false" {...aria('gsc_property', true)} />
+      <p class="hint" id="gsc_property-hint">«sc-domain:dominio» para propiedades de dominio, o la URL exacta terminada en «/».</p>
+      <FieldError name="gsc_property" errors={errors} />
+    </div>
+    <div class="field" data-wp>
+      <label for="wp_token">Clave del plugin de WordPress</label>
+      <div class="inline">
+        <input id="wp_token" name="wp_token" value={values.wp_token} maxlength="200" class="mono-input" autocomplete="off" spellcheck="false"
+          placeholder={editing && hasToken ? 'Ya hay una guardada' : ''} {...aria('wp_token', true)} />
+        <button class="button quiet" type="button" data-generate>Generar</button>
+      </div>
+      <p class="hint" id="wp_token-hint">El mismo valor que <code>SAKURO_PANEL_TOKEN</code> en el wp-config.php de la web. Cópiala antes de guardar: después no se vuelve a mostrar.{editing && hasToken && ' Si dejas el campo vacío se conserva la guardada.'}</p>
+      <FieldError name="wp_token" errors={errors} />
+    </div>
+    <div class="field narrow">
+      <label for="domain_expires">Caducidad del dominio</label>
+      <input id="domain_expires" name="domain_expires" type="date" value={values.domain_expires} {...aria('domain_expires')} />
+      <FieldError name="domain_expires" errors={errors} />
+    </div>
+  </fieldset>
+
+  {disabled && <p class="notice">{disabled}</p>}
+  <div class="actions">
+    <button class="button" type="submit" disabled={Boolean(disabled)}>{submitLabel}</button>
+    <a class="button quiet" href={cancelHref}>Cancelar</a>
+  </div>
+</form>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('.site-form');
+  if (form) {
+    const name = form.querySelector<HTMLInputElement>('#name');
+    const slug = form.querySelector<HTMLInputElement>('input#slug');
+    const token = form.querySelector<HTMLInputElement>('#wp_token');
+    const wpField = form.querySelector<HTMLElement>('[data-wp]');
+
+    // Propone el identificador mientras no se haya escrito a mano.
+    const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
+    let touched = Boolean(slug?.value);
+    slug?.addEventListener('input', () => { touched = slug.value !== ''; });
+    name?.addEventListener('input', () => { if (slug && !touched) slug.value = slugify(name.value); });
+
+    form.querySelector('[data-generate]')?.addEventListener('click', () => {
+      const bytes = crypto.getRandomValues(new Uint8Array(24));
+      if (token) { token.value = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(''); token.select(); }
+    });
+
+    // La clave de WordPress solo tiene sentido en webs WordPress.
+    const syncWp = () => {
+      const wp = form.querySelector<HTMLInputElement>('input[name=platform]:checked')?.value === 'wordpress';
+      if (wpField) wpField.hidden = !wp;
+    };
+    form.querySelectorAll('input[name=platform]').forEach((r) => r.addEventListener('change', syncWp));
+    syncWp();
+  }
+</script>
+
+<style>
+  .site-form { display: grid; gap: 1.25rem; max-width: 40rem; margin-top: 1.5rem; }
+  fieldset { margin: 0; padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); display: grid; gap: 1.1rem; min-width: 0; }
+  legend { font-family: var(--font-display); font-weight: 500; font-size: 1.1rem; padding: 0 0.5rem; margin-left: -0.5rem; }
+  legend .opt { font-family: var(--font); font-weight: 400; }
+  .field { display: grid; }
+  .field[hidden] { display: none; }
+  .field.narrow input { max-width: 12rem; }
+  .label { display: block; font-size: 0.9375rem; margin-bottom: 0.375rem; color: var(--soft); }
+  .opt { font-size: 0.8125rem; color: var(--muted); margin-left: 0.25rem; }
+  .hint { font-size: 0.8125rem; color: var(--muted); margin-top: 0.375rem; }
+  .hint code { font-family: var(--font-mono); font-size: 0.75rem; color: var(--soft); }
+  .mono-input, .static { font-family: var(--font-mono); font-size: 0.875rem; }
+  .static { color: var(--ink); padding: 0.25rem 0; }
+  .choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .choice { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; color: var(--ink); cursor: pointer; }
+  .choices .choice { padding: 0.5rem 0.875rem; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); }
+  .choices .choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .choices .choice:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .choice input { width: auto; accent-color: var(--accent); margin: 0; }
+  .check { align-items: flex-start; }
+  .check input { margin-top: 0.3rem; }
+  .inline { display: flex; gap: 0.5rem; }
+  .inline input { flex: 1; min-width: 0; }
+  input[type=date] { color-scheme: dark; }
+  input[aria-invalid=true] { border-color: var(--crit); }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .site-form > .notice { margin-top: 0; }
+</style>
