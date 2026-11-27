@@ -1,0 +1,31 @@
+---
+// Métrica de Core Web Vitals sobre sus umbrales oficiales (bueno / mejorable / malo).
+import Status from './Status.astro';
+const { label, value, display, good, poor, hint } = Astro.props;
+const max = poor * 1.6;
+const level = value == null ? null : value <= good ? 'ok' : value <= poor ? 'warn' : 'crit';
+const word = { ok: 'Bueno', warn: 'Mejorable', crit: 'Malo' }[level];
+const pos = value == null ? 0 : Math.min(value / max, 1) * 100;
+---
+<div class="meter">
+  <div class="head">
+    <h3>{label}</h3>
+    {level ? <Status level={level} label={word} /> : <span class="muted small">Sin datos</span>}
+  </div>
+  <div class="value">{value == null ? '—' : display}</div>
+  <div class="track" aria-hidden="true">
+    <span class="zone" style={`width:${(good / max) * 100}%`}></span>
+    <span class="zone" style={`width:${((poor - good) / max) * 100}%`}></span>
+    <span class="zone" style="flex:1"></span>
+    {value != null && <span class="mark" style={`left:${pos}%`}></span>}
+  </div>
+  <p class="small muted">{hint}</p>
+</div>
+
+<style>
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; font-size: 0.9375rem; }
+  .value { font-family: var(--font-display); font-size: 1.75rem; font-weight: 500; line-height: 1.3; }
+  .track { position: relative; display: flex; gap: 2px; height: 6px; margin: 0.25rem 0 0.5rem; }
+  .zone { background: var(--line-strong); border-radius: 3px; }
+  .mark { position: absolute; top: -4px; width: 4px; height: 14px; border-radius: 2px; background: var(--ink); transform: translateX(-50%); box-shadow: 0 0 0 2px var(--surface); }
+</style>

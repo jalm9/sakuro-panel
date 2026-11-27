@@ -1,0 +1,185 @@
+---
+import Base from '../../layouts/Base.astro';
+import Status from '../../components/Status.astro';
+import LineChart from '../../components/LineChart.astro';
+import UptimeStrip from '../../components/UptimeStrip.astro';
+import Meter from '../../components/Meter.astro';
+import { getSite } from '../../../lib/queries.mjs';
+import { num, dec, pct, ago, host, daysUntil, longDate, monthName, prevMonth, delta, deltaText } from '../../../lib/format.mjs';
+
+const d = await getSite(Astro.params.slug);
+if (!d) return new Response('No existe esa web.', { status: 404 });
+const { site, state, wp, latest } = d;
+
+const last30 = d.traffic.slice(-30), before30 = d.traffic.slice(-60, -30);
+const total = (rows, k) => rows.reduce((a, r) => a + r[k], 0);
+const visitors = total(last30, 'visitors');
+const visitorsDelta = before30.length >= 25 ? delta(visitors, total(before30, 'visitors')) : null;
+const search28 = d.search.slice(-28);
+const clicks = total(search28, 'clicks'), impressions = total(search28, 'impressions');
+const position = search28.length ? search28.reduce((a, r) => a + (r.position ?? 0), 0) / search28.length : null;
+const m = latest.mobile, k = latest.desktop;
+const field = m?.field_lcp_ms != null;
+const sslDays = daysUntil(state?.ssl_valid_to, d.now), domDays = daysUntil(site.domain_expires, d.now);
+const updates = wp ? [...(wp.plugin_updates ?? []), ...(wp.theme_updates ?? [])] : [];
+const period = prevMonth(d.now);
+const scores = [['Rendimiento', 'performance'], ['Accesibilidad', 'accessibility'], ['Buenas prácticas', 'best_practices'], ['SEO', 'seo']];
+---
+<Base title={site.name} mode={d.mode}>
+  <main>
+    <section class="hero">
+      <p class="small muted crumbs"><a href="/">Webs</a> / {site.client_name ?? 'Sin cliente'}</p>
+      <h1>{site.name}</h1>
+      <p class="mono"><a href={site.url} rel="noopener" target="_blank">{host(site.url)}</a></p>
+      <div class="state">
+        {state
+          ? <Status level={state.last_ok ? 'ok' : 'crit'} label={state.last_ok ? `En línea, ${num(state.last_ms)} ms` : `Caída: ${state.last_error}`} />
+          : <Status level="info" label="Sin comprobaciones todavía" />}
+        {state && <span class="small muted">Comprobada {ago(state.last_check_at, d.now)}</span>}
+      </div>
+      {d.issues.length > 0 && (
+        <ul class="issues">
+          {d.issues.map((i) => <li><Status level={i.level} label={i.text} /></li>)}
+        </ul>
+      )}
+    </section>
+
+    <div class="grid">
+      <section class="wide">
+        <header>
+          <h2>Visitantes</h2>
+          <p><strong>{num(visitors)}</strong> en 30 días {visitorsDelta != null && <span class="muted">({deltaText(visitorsDelta)} frente a los 30 anteriores)</span>}</p>
+        </header>
+        <LineChart points={last30.map((r) => ({ x: r.day, y: r.visitors }))} unit="visitantes" />
+      </section>
+
+      <section>
+        <h2>Páginas más vistas</h2>
+        {d.topPages.length ? (
+          <table>
+            <thead><tr><th>Página</th><th class="num">Visitas, 30 días</th></tr></thead>
+            <tbody>{d.topPages.slice(0, 8).map((p) => <tr><td class="clip">{p.x}</td><td class="num">{num(p.y)}</td></tr>)}</tbody>
+          </table>
+        ) : <p class="muted">Conecta Umami para ver las páginas más vistas.</p>}
+      </section>
+
+      <section>
+        <h2>De dónde llegan</h2>
+        {d.topReferrers.length ? (
+          <table>
+            <thead><tr><th>Origen</th><th class="num">Visitas, 30 días</th></tr></thead>
+            <tbody>{d.topReferrers.slice(0, 8).map((p) => <tr><td class="clip">{p.x}</td><td class="num">{num(p.y)}</td></tr>)}</tbody>
+          </table>
+        ) : <p class="muted">Conecta Umami para ver los orígenes del tráfico.</p>}
+      </section>
+
+      <section class="wide">
+        <header>
+          <h2>Búsquedas en Google</h2>
+          {search28.length > 0 && (
+            <p><strong>{num(clicks)}</strong> clics y {num(impressions)} impresiones en 28 días <span class="muted">(posición media {dec(position)})</span></p>
+          )}
+        </header>
+        {d.queries.length ? (
+          <table>
+            <thead><tr><th>Búsqueda</th><th class="num">Clics</th><th class="num">Impresiones</th><th class="num">Posición</th></tr></thead>
+            <tbody>
+              {d.queries.map((q) => <tr><td>{q.query}</td><td class="num">{num(q.clicks)}</td><td class="num">{num(q.impressions)}</td><td class="num">{dec(q.position)}</td></tr>)}
+            </tbody>
+          </table>
+        ) : <p class="muted">Añade la propiedad de Search Console de esta web para ver sus búsquedas.</p>}
+      </section>
+
+      <section class="wide">
+        <header>
+          <h2>Rendimiento</h2>
+          {m && <p class="muted small">PageSpeed Insights, {ago(m.run_at, d.now)}. {field ? 'Métricas de usuarios reales (móvil).' : 'Métricas de laboratorio: aún no hay suficientes usuarios reales.'}</p>}
+        </header>
+        {m ? (
+          <>
+            <div class="meters">
+              <Meter label="Carga (LCP)" value={field ? m.field_lcp_ms : m.lcp_ms} display={`${dec((field ? m.field_lcp_ms : m.lcp_ms) / 1000)} s`} good={2500} poor={4000} hint="Cuánto tarda en verse el contenido principal. Bueno hasta 2,5 s." />
+              {field
+                ? <Meter label="Respuesta (INP)" value={m.field_inp_ms} display={`${num(m.field_inp_ms)} ms`} good={200} poor={500} hint="Cuánto tarda la página en reaccionar a un toque. Bueno hasta 200 ms." />
+                : <Meter label="Bloqueo (TBT)" value={m.tbt_ms} display={`${num(m.tbt_ms)} ms`} good={200} poor={600} hint="Tiempo en que la página no responde durante la carga. Bueno hasta 200 ms." />}
+              <Meter label="Estabilidad (CLS)" value={field ? m.field_cls : m.cls} display={dec(field ? m.field_cls : m.cls, 2)} good={0.1} poor={0.25} hint="Cuánto se mueve el contenido mientras carga. Bueno hasta 0,1." />
+            </div>
+            <table class="scores">
+              <thead><tr><th>Puntuación de 0 a 100</th><th class="num">Móvil</th><th class="num">Escritorio</th></tr></thead>
+              <tbody>{scores.map(([name, key]) => <tr><td>{name}</td><td class="num">{m[key] ?? '—'}</td><td class="num">{k?.[key] ?? '—'}</td></tr>)}</tbody>
+            </table>
+          </>
+        ) : <p class="muted">Todavía no se ha lanzado ningún análisis de PageSpeed.</p>}
+      </section>
+
+      <section class="wide">
+        <header>
+          <h2>Disponibilidad</h2>
+          <p><strong>{pct(d.uptime30)}</strong> en 30 días <span class="muted">({pct(d.uptime90)} en 90)</span></p>
+        </header>
+        <UptimeStrip days={d.uptime} />
+      </section>
+
+      <section>
+        <h2>WordPress</h2>
+        {site.platform !== 'wordpress' ? (
+          <p class="muted">Esta web no usa WordPress ({site.platform}).</p>
+        ) : wp ? (
+          <>
+            <table>
+              <tbody>
+                <tr><td>WordPress</td><td class="num">{wp.wp_version}{wp.core_update && ` → ${wp.core_update}`}</td></tr>
+                <tr><td>PHP</td><td class="num">{wp.php_version}</td></tr>
+                <tr><td>Tema</td><td class="num">{wp.theme?.name} {wp.theme?.version}</td></tr>
+                <tr><td>Plugins activos</td><td class="num">{wp.active_plugins}</td></tr>
+              </tbody>
+            </table>
+            <h3>{updates.length ? `${updates.length} ${updates.length === 1 ? 'actualización pendiente' : 'actualizaciones pendientes'}` : 'Plugins y temas al día'}</h3>
+            {updates.length > 0 && (
+              <table>
+                <tbody>{updates.map((u) => <tr><td>{u.name}</td><td class="num muted">{u.current} → {u.new}</td></tr>)}</tbody>
+              </table>
+            )}
+            <p class="small muted">Leído {ago(d.wpTakenAt, d.now)}.</p>
+          </>
+        ) : <p class="muted">Instala el plugin de estado en esta web y guarda su clave en wp_token (pasos en el README).</p>}
+      </section>
+
+      <section>
+        <h2>Dominio y certificado</h2>
+        <table>
+          <tbody>
+            <tr><td>Certificado SSL</td><td class="num">{state?.ssl_valid_to ? `${longDate(state.ssl_valid_to)} (${sslDays} días)` : '—'}</td></tr>
+            <tr><td>Dominio</td><td class="num">{site.domain_expires ? `${longDate(site.domain_expires)} (${domDays} días)` : 'Sin fecha anotada'}</td></tr>
+          </tbody>
+        </table>
+        <h2 class="gap">Informe para el cliente</h2>
+        {site.client_email ? (
+          <>
+            <p>Se envía a {site.client_email}.</p>
+            {d.sent[0] && <p class="small muted">Último enviado: {monthName(d.sent[0].period)}, {ago(d.sent[0].sent_at, d.now)}.</p>}
+            <p><a class="button" href={`/informes/${site.slug}?mes=${period}`}>Preparar informe de {monthName(period)}</a></p>
+          </>
+        ) : <p class="muted">Esta web no tiene correo de cliente. Añádelo en client_email para poder enviar informes.</p>}
+      </section>
+    </div>
+  </main>
+</Base>
+
+<style>
+    .state { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: baseline; margin-top: 0.5rem; }
+  .issues { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.25rem; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 0.5rem; }
+  section:not(.hero) { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; display: grid; gap: 0.875rem; align-content: start; min-width: 0; }
+  .wide { grid-column: 1 / -1; }
+  section header { display: grid; gap: 0.25rem; }
+  .meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+  .scores { max-width: 30rem; }
+  .clip { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gap { margin-top: 1rem; }
+  h3 { margin-top: 0.25rem; font-weight: 400; color: var(--soft); }
+  section header p { color: var(--soft); }
+  @media (max-width: 760px) {
+    .grid, .meters { grid-template-columns: 1fr; }
+  }
+</style>

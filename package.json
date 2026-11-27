@@ -1,0 +1,27 @@
+{
+  "name": "sakuro-panel",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "collect:uptime": "node collectors/uptime.mjs",
+    "collect:pagespeed": "node collectors/pagespeed.mjs",
+    "collect:wordpress": "node collectors/wordpress.mjs",
+    "collect:umami": "node collectors/umami.mjs",
+    "collect:search": "node collectors/searchconsole.mjs",
+    "collect:daily": "node collectors/pagespeed.mjs; node collectors/wordpress.mjs; node collectors/umami.mjs; node collectors/searchconsole.mjs",
+    "reports:monthly": "node collectors/reports.mjs"
+  },
+  "dependencies": {
+    "@astrojs/vercel": "^11.0.22",
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "@fontsource/prompt": "^5.3.0",
+    "@supabase/supabase-js": "^2.119.2",
+    "astro": "^7.4.13",
+    "google-auth-library": "^11.3.4"
+  }
+}

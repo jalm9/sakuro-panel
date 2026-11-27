@@ -1,0 +1,39 @@
+---
+import '../styles/global.css';
+import { passwordSet } from '../../lib/auth.mjs';
+import logo from '../assets/logo.svg?raw';
+const { title, mode, bare = false } = Astro.props;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#080d0b" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title ? `${title} | Panel de webs` : 'Panel de webs'}</title>
+  </head>
+  <body>
+    <div class="wrap">
+      {!bare && (
+        <header class="top">
+          <a class="brand" href="/" aria-label="Sakuro, panel de webs"><Fragment set:html={logo} /><span>Panel de webs</span></a>
+          <nav aria-label="Principal">
+            <a href="/">Webs</a>
+            {passwordSet() && <a href="/salir">Salir</a>}
+          </nav>
+        </header>
+      )}
+      {mode === 'demo' && (
+        <p class="notice">
+          Estás viendo datos de ejemplo. Las cifras son inventadas: aparecerán las reales cuando conectes
+          Supabase y los recolectores (pasos en el README).
+        </p>
+      )}
+      {mode === 'local' && <p class="notice">Modo local: los datos se leen de data/local.json.</p>}
+      <slot />
+      {!bare && <footer class="foot">Disponibilidad cada 15 min. Rendimiento, visitas, búsquedas y WordPress una vez al día.</footer>}
+    </div>
+  </body>
+</html>

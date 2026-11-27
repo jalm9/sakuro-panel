@@ -1,0 +1,105 @@
+---
+import Base from '../layouts/Base.astro';
+import Status from '../components/Status.astro';
+import Sparkline from '../components/Sparkline.astro';
+import { getOverview } from '../../lib/queries.mjs';
+import { num, pct, deltaText, host, duration } from '../../lib/format.mjs';
+
+const { mode, rows, now } = await getOverview();
+const down = rows.filter((r) => r.state?.last_ok === false);
+const flagged = rows.filter((r) => r.level !== 'ok' && r.state?.last_ok !== false);
+const n = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
+let headline, sub = '';
+if (!rows.length) {
+  headline = 'Todavía no hay ninguna web dada de alta.';
+  sub = 'Añade la primera en la tabla sites de Supabase.';
+} else if (down.length) {
+  const first = down[0];
+  headline = down.length === 1
+    ? `${first.site.name} lleva ${duration(first.state.down_since ?? first.state.last_check_at, now)} caída.`
+    : `Hay ${down.length} webs caídas ahora mismo.`;
+  sub = flagged.length ? `Además, ${n(flagged.length, 'web tiene', 'webs tienen')} avisos pendientes.` : 'El resto responde con normalidad.';
+} else if (flagged.length) {
+  headline = `Todas responden. ${n(flagged.length, 'web tiene', 'webs tienen')} avisos pendientes.`;
+} else {
+  headline = `Las ${rows.length} webs responden y no hay avisos.`;
+}
+
+const label = (r) => (r.state?.last_ok === false ? 'Caída' : r.level === 'crit' ? 'Urgente' : r.level === 'warn' ? 'Con avisos' : r.state ? 'En línea' : 'Sin datos');
+---
+<Base mode={mode}>
+  <main>
+    <section class="hero">
+      <h1>{headline}</h1>
+      {sub && <p class="muted">{sub}</p>}
+    </section>
+
+    {rows.length > 0 && (
+      <table class="sites">
+        <thead>
+          <tr>
+            <th>Web</th>
+            <th>Estado</th>
+            <th class="num">En línea, 30 días</th>
+            <th class="num">Respuesta</th>
+            <th class="num" colspan="2">Visitantes, 30 días</th>
+            <th class="num">PageSpeed móvil</th>
+            <th class="num">Actualizaciones</th>
+            <th class="num">SSL</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr class={r.state?.last_ok === false ? 'down' : ''}>
+              <td class="name">
+                <a href={`/sitios/${r.site.slug}`}>{r.site.name}</a>
+                <span class="mono" style="color: var(--accent)">{host(r.site.url)}</span>
+                {r.issues[0] && <span class="small issue">{r.issues[0].text}{r.issues.length > 1 ? ` y ${r.issues.length - 1} más` : ''}</span>}
+              </td>
+              <td data-label="Estado"><Status level={r.state ? r.level : 'info'} label={label(r)} /></td>
+              <td class="num" data-label="En línea, 30 días">{pct(r.uptime30)}</td>
+              <td class="num" data-label="Respuesta">{r.state?.last_ms != null ? `${num(r.state.last_ms)} ms` : '—'}</td>
+              <td class="num spark-cell"><Sparkline values={r.spark} label={`Visitantes diarios de ${r.site.name}`} /></td>
+              <td class="num" data-label="Visitantes, 30 días">
+                {num(r.visitors30)}
+                {r.visitorsDelta != null && <span class="small muted delta">{deltaText(r.visitorsDelta)}</span>}
+              </td>
+              <td class="num" data-label="PageSpeed móvil">{r.mobile?.performance ?? '—'}</td>
+              <td class="num" data-label="Actualizaciones">{r.updates == null ? '—' : r.updates === 0 ? 'Al día' : r.updates}</td>
+              <td class="num" data-label="SSL">{r.sslDays == null ? '—' : `${r.sslDays} d`}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}
+  </main>
+</Base>
+
+<style>
+    .sites { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); border-collapse: separate; border-spacing: 0; overflow: hidden; }
+  .sites th, .sites td { padding-left: 1rem; padding-right: 0.5rem; }
+  .sites th:last-child, .sites td:last-child { padding-right: 1rem; }
+  .name { display: grid; gap: 0.125rem; min-width: 16rem; }
+  .name a { font-family: var(--font-display); font-weight: 500; font-size: 1.0625rem; color: var(--ink); text-decoration: none; }
+  .name a:hover { color: var(--accent-hover); }
+    .issue { color: var(--soft); }
+  tr.down td:first-child { box-shadow: inset 3px 0 0 var(--crit); }
+  tr.down td:first-child { background-image: var(--gradient-warm); background-size: 3px 100%; background-repeat: no-repeat; box-shadow: none; }
+  .delta { display: block; }
+  .spark-cell { padding-right: 0; }
+
+  @media (max-width: 900px) {
+    .sites thead { position: absolute; left: -9999px; }
+    .sites, .sites tbody { display: block; background: none; }
+    .sites { border: 0; overflow: visible; }
+    .sites tr { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; margin-bottom: 0.75rem; position: relative; overflow: hidden; }
+    .sites td { border: 0; padding: 0; text-align: left; display: grid; align-content: start; }
+    .sites td.name { grid-column: 1 / -1; }
+    .sites td[data-label]::before { content: attr(data-label); font-size: 0.8125rem; color: var(--muted); }
+    .spark-cell { display: none !important; }
+    .delta { display: inline; margin-left: 0.25rem; }
+    tr.down td:first-child { background: none; }
+    .sites tr.down::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--gradient-warm); }
+  }
+</style>

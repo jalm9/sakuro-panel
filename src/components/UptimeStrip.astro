@@ -1,0 +1,36 @@
+---
+// Un tramo por día. Los días con incidencias se listan también en texto debajo.
+import { shortDate, pct } from '../../lib/format.mjs';
+const { days = [] } = Astro.props; // filas de uptime_daily
+const cells = days.map((d) => {
+  const p = d.checks ? (d.ok_checks / d.checks) * 100 : null;
+  return { day: d.day, p, level: p == null ? 'none' : p >= 99.99 ? 'ok' : p >= 99 ? 'warn' : 'crit' };
+});
+const incidents = cells.filter((c) => c.level === 'warn' || c.level === 'crit');
+---
+{cells.length ? (
+  <div>
+    <div class="strip" role="img" aria-label={`Disponibilidad diaria de los últimos ${cells.length} días; ${incidents.length} con incidencias`}>
+      {cells.map((c) => <span class={c.level} title={`${shortDate(c.day)}: ${c.p == null ? 'sin datos' : pct(c.p)}`}></span>)}
+    </div>
+    <div class="ends small muted"><span>{shortDate(cells[0].day)}</span><span>hoy</span></div>
+    <p class="small incidents">
+      {incidents.length === 0
+        ? 'Sin incidencias en el periodo.'
+        : `Días con incidencias: ${incidents.slice(-8).map((c) => `${shortDate(c.day)} (${pct(c.p, 1)})`).join(', ')}${incidents.length > 8 ? '…' : ''}`}
+    </p>
+  </div>
+) : (
+  <p class="muted">Todavía no hay comprobaciones registradas.</p>
+)}
+
+<style>
+  .strip { display: flex; gap: 2px; height: 34px; align-items: flex-end; }
+  .strip span { flex: 1; min-width: 2px; border-radius: 2px; height: 100%; background: var(--good); }
+  .strip span.warn { background: var(--warn); height: 78%; }
+  .strip span.crit { background: var(--crit); height: 56%; }
+  .strip span.none { background: var(--line-strong); height: 30%; }
+  .strip span:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .ends { display: flex; justify-content: space-between; margin-top: 0.25rem; }
+  .incidents { margin-top: 0.5rem; }
+</style>
