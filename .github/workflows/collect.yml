@@ -30,30 +30,55 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # Mientras no estén los secretos de Supabase, el trabajo se salta con un aviso en vez de fallar.
+      - id: check
+        run: &check |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Faltan los secretos SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY: no se recoge nada (ver README, paso 8)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.ready == 'true'
+        uses: actions/checkout@v5
+      - if: steps.check.outputs.ready == 'true'
+        uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
-      - run: npm ci --omit=dev
-      - run: npm run collect:uptime
+      - if: steps.check.outputs.ready == 'true'
+        run: npm ci --omit=dev
+      - if: steps.check.outputs.ready == 'true'
+        run: npm run collect:uptime
 
   daily:
     if: github.event.schedule == '17 4 * * *' || inputs.job == 'daily'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - id: check
+        run: *check
+      - if: steps.check.outputs.ready == 'true'
+        uses: actions/checkout@v5
+      - if: steps.check.outputs.ready == 'true'
+        uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
-      - run: npm ci --omit=dev
-      - run: npm run collect:daily
+      - if: steps.check.outputs.ready == 'true'
+        run: npm ci --omit=dev
+      - if: steps.check.outputs.ready == 'true'
+        run: npm run collect:daily
 
   reports:
     if: github.event.schedule == '23 7 1 * *' || inputs.job == 'reports'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - id: check
+        run: *check
+      - if: steps.check.outputs.ready == 'true'
+        uses: actions/checkout@v5
+      - if: steps.check.outputs.ready == 'true'
+        uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
-      - run: npm ci --omit=dev
-      - run: npm run reports:monthly
+      - if: steps.check.outputs.ready == 'true'
+        run: npm ci --omit=dev
+      - if: steps.check.outputs.ready == 'true'
+        run: npm run reports:monthly
