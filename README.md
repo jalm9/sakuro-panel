@@ -4,65 +4,85 @@ Panel privado para ver de un vistazo todas las webs que mantienes: si responden,
 tienen, cómo rinden, qué hay que actualizar en WordPress y cuándo caducan SSL y dominio. Desde la
 ficha de cada web se prepara y envía el informe mensual al cliente.
 
-## Probarlo en dos minutos
+## Puesta en marcha
 
-```bash
+Todo corre en tu ordenador: la base de datos es un archivo (`data/panel.db`, SQLite) y el panel
+solo se abre desde este equipo. Hace falta Node 22.13 o posterior.
+
+```powershell
 npm install
-npm run dev
+npm start
 ```
 
-Abre http://localhost:4321. Sin configurar nada arranca con datos de ejemplo (cifras inventadas).
+Abre http://127.0.0.1:4321. La primera vez compila el panel y crea la base de datos vacía.
+`npm start` deja en marcha el **servicio**: sirve el panel y lanza los recolectores a su hora.
+Para que arranque solo al iniciar sesión en Windows, sin ventana:
+
+```powershell
+npm run inicio:instalar
+```
+
+(`npm run inicio:quitar` lo deshace y detiene el servicio.) El registro de lo que hace queda en
+`data/logs/`.
+
+Para ver el panel con datos inventados sin tocar tu base de datos: `npm run demo`.
 
 ## Cómo está montado
 
 ```
-Webs de clientes ──► Recolectores (Node, GitHub Actions) ──► Supabase ──► Panel (Astro en Vercel)
-                                                                              └─► Informe por correo (Resend)
+Webs de clientes ──► Recolectores (Node) ──► data/panel.db (SQLite) ──► Panel (Astro, 127.0.0.1)
+                                                                          └─► Informe por correo (Resend)
 ```
 
-| Qué | De dónde sale | Frecuencia | Script |
+| Qué | De dónde sale | Cuándo | Script |
 |---|---|---|---|
-| Disponibilidad, tiempo de respuesta, SSL | Petición directa a cada web | 15 min | `collectors/uptime.mjs` |
-| Rendimiento y Core Web Vitals | Google PageSpeed Insights | diaria | `collectors/pagespeed.mjs` |
-| Visitas, páginas, orígenes | Umami (sin cookies) | diaria | `collectors/umami.mjs` |
-| Clics, impresiones, búsquedas | Google Search Console | diaria | `collectors/searchconsole.mjs` |
-| Versiones y actualizaciones | Plugin `wordpress/sakuro-panel-status.php` | diaria | `collectors/wordpress.mjs` |
-| Informe mensual | Lo anterior | día 1 | `collectors/reports.mjs` |
+| Disponibilidad, tiempo de respuesta, SSL | Petición directa a cada web | cada 15 min | `collectors/uptime.mjs` |
+| Rendimiento y Core Web Vitals | Google PageSpeed Insights | a diario desde las 6:00 | `collectors/pagespeed.mjs` |
+| Versiones y actualizaciones | Plugin `wordpress/sakuro-panel-status.php` | a diario | `collectors/wordpress.mjs` |
+| Visitas, páginas, orígenes | Umami (sin cookies) | a diario | `collectors/umami.mjs` |
+| Clics, impresiones, búsquedas | Google Search Console | a diario | `collectors/searchconsole.mjs` |
+| Informe mensual | Lo anterior | día 1 desde las 9:00 | `collectors/reports.mjs` |
 
-Carpetas: `lib/` (datos, consultas e informe, compartidos por panel y recolectores), `src/` (panel),
-`collectors/`, `supabase/migrations/`, `wordpress/`, `.github/workflows/`.
+Los recolectores solo funcionan con el ordenador encendido. Al encenderlo, el servicio se pone al
+día: comprueba la disponibilidad enseguida, hace la recogida diaria si hoy aún no se hizo y
+prepara los informes del mes si faltan. Las horas se cambian con `DAILY_HOUR` y `REPORTS_HOUR`.
+Cada recolector también se puede lanzar a mano (`npm run collect:uptime`, etc.).
 
-## Puesta en marcha
+Carpetas: `lib/` (datos, esquema, consultas e informe, compartidos por panel y recolectores),
+`src/` (panel), `collectors/`, `scripts/` (servicio y arranque automático), `wordpress/`.
 
-Cada paso es independiente: el panel muestra «—» o un aviso donde falte una fuente.
+## Conectar las fuentes
 
-1. **Supabase.** Crea un proyecto, pega `supabase/migrations/0001_init.sql` en el SQL Editor y
-   ejecútalo. Copia `.env.example` a `.env` y rellena `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`.
-2. **Da de alta las webs** desde el panel con «Añadir web» (o en la tabla `sites` de Supabase).
-   Con nombre y dirección ya funciona la disponibilidad: `npm run collect:uptime`. El resto de
-   datos (Umami, Search Console, clave de WordPress, caducidad del dominio) se completa después
-   en «Editar datos», desde la ficha de cada web.
-3. **PageSpeed.** Crea una clave de API de PageSpeed Insights en Google Cloud Console →
+Cada paso es independiente: el panel muestra «—» o un aviso donde falte una fuente. Las claves van
+en un `.env` (copia `.env.example`); reinicia el servicio después de cambiarlo.
+
+1. **Da de alta las webs** con «Añadir web». Con nombre y dirección ya funciona la disponibilidad.
+   El resto de datos (Umami, Search Console, clave de WordPress, caducidad del dominio) se
+   completa en «Editar datos», desde la ficha de cada web.
+2. **PageSpeed.** Crea una clave de API de PageSpeed Insights en Google Cloud Console →
    `PAGESPEED_API_KEY`. Prueba con `npm run collect:pagespeed`.
-4. **Analítica (Umami).** Hoy las webs no tienen analítica. Umami es de código abierto, no usa
+3. **Analítica (Umami).** Hoy las webs no tienen analítica. Umami es de código abierto, no usa
    cookies (no añade nada al banner de consentimiento) y una sola instalación sirve para todas las
-   webs. Despliégalo (su documentación tiene guía para Vercel con una base de datos Postgres), crea
-   una web por cada sitio, pega su script en cada una y guarda el ID en `umami_website_id`. Crea
-   una API key en Settings → API keys → `UMAMI_URL` y `UMAMI_API_KEY`.
-5. **Search Console.** Crea una cuenta de servicio en Google Cloud, activa la «Google Search
+   webs. Tiene que estar en internet, porque el script de cada web le manda las visitas: usa Umami
+   Cloud o instálalo en un servidor. Crea una web por cada sitio, pega su script en cada una y
+   guarda el ID en «Editar datos». Crea una API key en Settings → API keys → `UMAMI_URL` y
+   `UMAMI_API_KEY`.
+4. **Search Console.** Crea una cuenta de servicio en Google Cloud, activa la «Google Search
    Console API», añade el correo de la cuenta de servicio como usuario en cada propiedad y pega el
-   JSON en `GOOGLE_SERVICE_ACCOUNT_JSON`. En cada web, `gsc_property` es `sc-domain:ejemplo.es` o
-   la URL exacta de la propiedad.
-6. **WordPress.** Copia `wordpress/sakuro-panel-status.php` a `wp-content/mu-plugins/` de cada web,
-   define `SAKURO_PANEL_TOKEN` en su `wp-config.php` (una clave distinta por web) y guarda la misma
-   clave en `wp_token`. El plugin solo lee; no cambia nada en la web.
-7. **Correo (Resend).** Verifica tu dominio en Resend → `RESEND_API_KEY` y `MAIL_FROM`. Con
+   JSON en `GOOGLE_SERVICE_ACCOUNT_JSON`. En cada web, la propiedad es `sc-domain:ejemplo.es` o la
+   URL exacta de la propiedad.
+5. **WordPress.** Copia `wordpress/sakuro-panel-status.php` a `wp-content/mu-plugins/` de cada web,
+   define `SAKURO_PANEL_TOKEN` en su `wp-config.php` (una clave distinta por web; el botón
+   «Generar» de «Editar datos» te da una) y guarda la misma clave en el panel. El plugin solo lee;
+   no cambia nada en la web.
+6. **Correo (Resend).** Verifica tu dominio en Resend → `RESEND_API_KEY` y `MAIL_FROM`. Con
    `ALERT_EMAIL` recibes un aviso cuando una web cae y otro cuando vuelve.
-8. **Automatizar.** Sube el proyecto a un repositorio privado de GitHub y añade las variables de
-   `.env` como secretos de Actions. `.github/workflows/collect.yml` ejecuta los recolectores.
-9. **Publicar el panel.** Importa el repositorio en Vercel y añade `PANEL_PASSWORD`,
-   `SESSION_SECRET`, las dos de Supabase y las de correo. Sin `PANEL_PASSWORD` el panel no abre
-   en producción.
+
+## Copia de seguridad
+
+Todo el historial está en `data/panel.db` (y sus archivos `-wal` y `-shm` mientras el servicio
+está en marcha). Para copiarlo con el servicio parado, copia la carpeta `data/`; en marcha, usa
+`sqlite3 data/panel.db ".backup copia.db"` o detén antes el servicio. La carpeta no se sube a git.
 
 ## Informes a clientes
 
@@ -73,28 +93,21 @@ Cada paso es independiente: el panel muestra «—» o un aviso donde falte una 
 - Las «páginas más vistas» y las «búsquedas» del informe son las de los últimos 30 días en el
   momento de generarlo, no las del mes natural exacto. Enviándolo el día 1 coinciden casi del todo.
 
-## Probar recolectores sin Supabase
-
-Copia `data/sites.example.json` a `data/local.json`, pon tus webs y ejecuta los `npm run collect:*`.
-Los resultados se guardan en ese archivo y el panel los muestra en «modo local».
-
 ## Estado de las pruebas
 
-Comprobado en local: compilación, las tres pantallas con datos de ejemplo, acceso con contraseña,
-y los recolectores de disponibilidad, PageSpeed, Umami y WordPress contra un servidor simulado.
+Comprobado en local: compilación, las pantallas con datos de ejemplo y con la base de datos local,
+alta y edición de webs, el servicio con sus tareas programadas y el recolector de disponibilidad
+contra webs reales.
 
-Sin probar contra el servicio real (hacen falta tus cuentas): lectura y escritura en Supabase,
-la respuesta real de PageSpeed y Umami, Search Console, el envío con Resend y el plugin dentro de
-un WordPress. Conviene activarlos de uno en uno siguiendo el orden de arriba.
+Sin probar contra el servicio real (hacen falta tus cuentas): la respuesta real de PageSpeed y
+Umami, Search Console, el envío con Resend y el plugin dentro de un WordPress. Conviene activarlos
+de uno en uno siguiendo el orden de arriba.
 
 ## Límites conocidos
 
-- GitHub Actions puede retrasar varios minutos las tareas programadas: la disponibilidad es
-  orientativa, no un monitor al segundo.
+- Solo recoge datos con el ordenador encendido; la disponibilidad es orientativa, no un monitor al
+  segundo, y no avisará de una caída que ocurra con el equipo apagado.
 - La caducidad del dominio se anota a mano en «Editar datos».
-- Las webs no se pueden borrar desde el panel (borrarla elimina todo su historial): se hace en
-  Supabase.
-- El acceso es una única contraseña. Si más adelante los clientes entran a ver su web, hay que
-  pasar a usuarios (Supabase Auth).
-- El plan gratuito (Hobby) de Vercel es solo para uso personal no comercial; para un panel de
-  estudio corresponde el plan Pro u otro alojamiento de Node.
+- Las webs no se pueden borrar desde el panel (borrarla elimina todo su historial).
+- El panel solo escucha en 127.0.0.1. Si algún día se quiere abrir a otros equipos, hay que poner
+  `PANEL_PASSWORD` y cambiar `HOST`; para que entren clientes haría falta un sistema de usuarios.

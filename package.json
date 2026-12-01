@@ -5,23 +5,27 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "astro dev",
+    "demo": "node scripts/con-entorno.mjs PANEL_DEMO=true -- astro dev",
     "build": "astro build",
-    "preview": "astro preview",
-    "collect:uptime": "node collectors/uptime.mjs",
-    "collect:pagespeed": "node collectors/pagespeed.mjs",
-    "collect:wordpress": "node collectors/wordpress.mjs",
-    "collect:umami": "node collectors/umami.mjs",
-    "collect:search": "node collectors/searchconsole.mjs",
-    "collect:daily": "node collectors/pagespeed.mjs; node collectors/wordpress.mjs; node collectors/umami.mjs; node collectors/searchconsole.mjs",
-    "reports:monthly": "node collectors/reports.mjs"
+    "start": "node --no-warnings=ExperimentalWarning scripts/servicio.mjs",
+    "collect:uptime": "node --no-warnings=ExperimentalWarning collectors/uptime.mjs",
+    "collect:pagespeed": "node --no-warnings=ExperimentalWarning collectors/pagespeed.mjs",
+    "collect:wordpress": "node --no-warnings=ExperimentalWarning collectors/wordpress.mjs",
+    "collect:umami": "node --no-warnings=ExperimentalWarning collectors/umami.mjs",
+    "collect:search": "node --no-warnings=ExperimentalWarning collectors/searchconsole.mjs",
+    "reports:monthly": "node --no-warnings=ExperimentalWarning collectors/reports.mjs",
+    "inicio:instalar": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/inicio-automatico.ps1",
+    "inicio:quitar": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/inicio-automatico.ps1 -Quitar"
   },
   "dependencies": {
-    "@astrojs/vercel": "^11.0.22",
+    "@astrojs/node": "^11.1.14",
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/geist-mono": "^5.3.0",
     "@fontsource/prompt": "^5.3.0",
-    "@supabase/supabase-js": "^2.119.2",
     "astro": "^7.4.13",
     "google-auth-library": "^11.3.4"
+  },
+  "engines": {
+    "node": ">=22.13"
   }
 }

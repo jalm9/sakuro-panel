@@ -8,7 +8,7 @@ const [site] = await all('sites', { eq: { slug: Astro.params.slug } });
 if (!site) return new Response('No existe esa web.', { status: 404 });
 
 const m = mode();
-const disabled = m === 'demo' ? 'En modo demo no se guardan cambios. Conecta Supabase o crea data/local.json (pasos en el README).' : '';
+const disabled = m === 'demo' ? 'En modo demo no se guardan cambios. Quita PANEL_DEMO del .env para usar la base de datos.' : '';
 // La clave de WordPress no se vuelve a mostrar: el campo sale vacío.
 let values = { ...siteToForm(site), wp_token: '' }, errors = {}, saveError = '';
 

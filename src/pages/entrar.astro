@@ -7,7 +7,7 @@ let error = '';
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   if (checkPassword(form.get('password'))) {
-    Astro.cookies.set(COOKIE, sessionToken(), { httpOnly: true, secure: import.meta.env.PROD, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 30 });
+    Astro.cookies.set(COOKIE, sessionToken(), { httpOnly: true, secure: Astro.url.protocol === 'https:', sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 30 });
     return Astro.redirect('/');
   }
   error = 'La contraseña no es correcta.';

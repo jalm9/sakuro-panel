@@ -1,6 +1,6 @@
 node_modules
 dist
 .astro
-.vercel
 .env
-data/local.json
+# Base de datos, registros y PID del servicio local
+data/

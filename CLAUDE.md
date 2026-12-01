@@ -6,18 +6,23 @@ interfaz, los comentarios y los commits van en español.
 
 ## Comandos
 
-- `npm run dev`: panel en http://localhost:4321. Sin `.env` arranca en modo demo con datos inventados.
+- `npm run dev`: panel en http://127.0.0.1:4321 contra la base local `data/panel.db`.
+- `npm run demo`: igual pero con datos inventados en memoria (`PANEL_DEMO=true`).
 - `npm run build`: comprobar que compila antes de dar algo por terminado.
-- `npm run collect:*` y `npm run reports:monthly`: recolectores (ver README).
+- `npm start`: servicio local (panel compilado + recolectores programados, `scripts/servicio.mjs`).
+- `npm run collect:*` y `npm run reports:monthly`: recolectores sueltos (ver README).
 
 ## Estructura
 
-- `lib/`: código compartido por el panel y los recolectores. `store.mjs` decide la fuente de datos
-  (Supabase, `data/local.json` o demo); `queries.mjs` arma lo que pinta cada pantalla; `report.mjs`
-  genera el correo del informe.
-- `src/`: panel en Astro (salida `server`, adaptador de Vercel). Acceso con `PANEL_PASSWORD`.
-- `collectors/`: scripts Node que lanza GitHub Actions (`.github/workflows/collect.yml`).
-- `supabase/migrations/`: esquema. `wordpress/`: mu-plugin de estado, solo lectura.
+- Todo corre en local: no hay despliegue ni base de datos en la nube.
+- `lib/`: código compartido por el panel y los recolectores. `store.mjs` accede a SQLite
+  (`node:sqlite`, archivo `data/panel.db`) o a los datos demo; `schema.mjs` es el esquema, que se
+  aplica al abrir la base; `queries.mjs` arma lo que pinta cada pantalla; `report.mjs` genera el
+  correo del informe.
+- `src/`: panel en Astro (salida `server`, adaptador Node, escucha en 127.0.0.1). Sin
+  `PANEL_PASSWORD` solo se abre desde el propio equipo.
+- `collectors/`: scripts Node que lanza `scripts/servicio.mjs`. `wordpress/`: mu-plugin de estado,
+  solo lectura.
 
 ## Diseño
 
@@ -36,4 +41,4 @@ Usa el kit de marca de Sakuro, definido en `src/styles/global.css`:
 
 - Los estados nunca se indican solo con color: siempre icono y texto.
 - Nada de cifras, testimonios ni datos inventados fuera de `lib/demo.mjs`.
-- No subir `.env` ni claves; la service role key de Supabase solo se usa en el servidor.
+- No subir `.env`, claves ni la carpeta `data/` (base de datos y registros).

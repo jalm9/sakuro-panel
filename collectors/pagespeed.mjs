@@ -29,10 +29,15 @@ async function run(site, strategy) {
 }
 
 if (mode() === 'demo') {
-  console.error('Modo demo: configura Supabase en .env o crea data/local.json (ver README).');
+  console.error('Modo demo (PANEL_DEMO=true): los recolectores no se ejecutan con datos de ejemplo.');
   process.exit(1);
 }
 let failed = 0;
+if (!process.env.PAGESPEED_API_KEY) {
+  // Sin clave, Google limita tanto las peticiones que casi siempre responde 429.
+  console.log('PageSpeed sin configurar (PAGESPEED_API_KEY): se omite.');
+  process.exit(0);
+}
 for (const site of await all('sites', { order: ['name', 'asc'] })) {
   for (const strategy of ['mobile', 'desktop']) {
     try {

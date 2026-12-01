@@ -27,11 +27,9 @@ const { title, mode, bare = false } = Astro.props;
       )}
       {mode === 'demo' && (
         <p class="notice">
-          Estás viendo datos de ejemplo. Las cifras son inventadas: aparecerán las reales cuando conectes
-          Supabase y los recolectores (pasos en el README).
+          Estás viendo datos de ejemplo (PANEL_DEMO=true). Las cifras son inventadas y no se guarda nada.
         </p>
       )}
-      {mode === 'local' && <p class="notice">Modo local: los datos se leen de data/local.json.</p>}
       <slot />
       {!bare && <footer class="foot">Disponibilidad cada 15 min. Rendimiento, visitas, búsquedas y WordPress una vez al día.</footer>}
     </div>

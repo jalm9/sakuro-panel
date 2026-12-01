@@ -5,7 +5,7 @@ import { mode } from '../../../lib/store.mjs';
 import { emptySite, readSiteForm, createSite } from '../../../lib/sites.mjs';
 
 const m = mode();
-const disabled = m === 'demo' ? 'En modo demo no se guardan webs. Conecta Supabase o crea data/local.json (pasos en el README).' : '';
+const disabled = m === 'demo' ? 'En modo demo no se guardan webs. Quita PANEL_DEMO del .env para usar la base de datos.' : '';
 let values = emptySite(), errors = {}, saveError = '';
 
 if (Astro.request.method === 'POST' && !disabled) {

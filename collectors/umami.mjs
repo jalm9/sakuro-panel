@@ -16,7 +16,7 @@ async function api(path, params) {
 }
 
 if (mode() === 'demo') {
-  console.error('Modo demo: configura Supabase en .env o crea data/local.json (ver README).');
+  console.error('Modo demo (PANEL_DEMO=true): los recolectores no se ejecutan con datos de ejemplo.');
   process.exit(1);
 }
 if (!BASE || !process.env.UMAMI_API_KEY) {

@@ -10,12 +10,12 @@ import { sendEmail, mailReady } from '../lib/mail.mjs';
 import { prevMonth } from '../lib/format.mjs';
 
 if (mode() === 'demo') {
-  console.error('Modo demo: configura Supabase en .env (ver README).');
+  console.error('Modo demo (PANEL_DEMO=true): los recolectores no se ejecutan con datos de ejemplo.');
   process.exit(1);
 }
 if (!mailReady()) {
-  console.error('Falta RESEND_API_KEY o MAIL_FROM.');
-  process.exit(1);
+  console.log('Correo sin configurar (RESEND_API_KEY, MAIL_FROM): no se preparan informes.');
+  process.exit(0);
 }
 const period = process.argv[2] || prevMonth();
 const auto = process.env.REPORTS_AUTOSEND === 'true';
