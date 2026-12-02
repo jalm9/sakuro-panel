@@ -87,4 +87,4 @@ const sites = await all('sites', { order: ['name', 'asc'] });
 const results = await Promise.allSettled(sites.map(checkSite));
 const errors = results.filter((r) => r.status === 'rejected');
 errors.forEach((e) => console.error(e.reason));
-process.exit(errors.length ? 1 : 0);
+process.exitCode = errors.length ? 1 : 0; // sin process.exit(): en Windows puede romper al cerrar conexiones de fetch

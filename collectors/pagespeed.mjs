@@ -50,4 +50,4 @@ for (const site of await all('sites', { order: ['name', 'asc'] })) {
     }
   }
 }
-process.exit(failed ? 1 : 0);
+process.exitCode = failed ? 1 : 0; // sin process.exit(): en Windows puede romper al cerrar conexiones de fetch

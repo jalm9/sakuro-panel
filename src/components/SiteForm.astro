@@ -69,7 +69,13 @@ const count = Object.keys(errors).length;
   <fieldset>
     <legend>Fuentes de datos <span class="opt">todas opcionales; se pueden añadir más tarde</span></legend>
     <div class="field">
-      <label for="umami_website_id">ID de la web en Umami</label>
+      <label for="matomo_site_id">ID de la web en Matomo</label>
+      <input id="matomo_site_id" name="matomo_site_id" value={values.matomo_site_id} inputmode="numeric" maxlength="10" class="mono-input narrow-input" autocomplete="off" {...aria('matomo_site_id', true)} />
+      <p class="hint" id="matomo_site_id-hint">El número de la web en Matomo: Administración → Webs → Gestionar, columna «ID».</p>
+      <FieldError name="matomo_site_id" errors={errors} />
+    </div>
+    <div class="field">
+      <label for="umami_website_id">ID de la web en Umami <span class="opt">solo si usas Umami</span></label>
       <input id="umami_website_id" name="umami_website_id" value={values.umami_website_id} maxlength="100" class="mono-input" autocomplete="off" spellcheck="false" {...aria('umami_website_id')} />
     </div>
     <div class="field">
@@ -139,7 +145,7 @@ const count = Object.keys(errors).length;
   legend .opt { font-family: var(--font); font-weight: 400; }
   .field { display: grid; }
   .field[hidden] { display: none; }
-  .field.narrow input { max-width: 12rem; }
+  .field.narrow input, .narrow-input { max-width: 12rem; }
   .label { display: block; font-size: 0.9375rem; margin-bottom: 0.375rem; color: var(--soft); }
   .opt { font-size: 0.8125rem; color: var(--muted); margin-left: 0.25rem; }
   .hint { font-size: 0.8125rem; color: var(--muted); margin-top: 0.375rem; }

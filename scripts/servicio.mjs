@@ -90,6 +90,7 @@ const JOBS = {
     steps: [
       ['pagespeed', 'collectors/pagespeed.mjs'],
       ['wordpress', 'collectors/wordpress.mjs'],
+      ['matomo', 'collectors/matomo.mjs'],
       ['umami', 'collectors/umami.mjs'],
       ['search-console', 'collectors/searchconsole.mjs'],
     ],

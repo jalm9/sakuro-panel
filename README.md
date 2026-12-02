@@ -39,7 +39,7 @@ Webs de clientes ──► Recolectores (Node) ──► data/panel.db (SQLite) 
 | Disponibilidad, tiempo de respuesta, SSL | Petición directa a cada web | cada 15 min | `collectors/uptime.mjs` |
 | Rendimiento y Core Web Vitals | Google PageSpeed Insights | a diario desde las 6:00 | `collectors/pagespeed.mjs` |
 | Versiones y actualizaciones | Plugin `wordpress/sakuro-panel-status.php` | a diario | `collectors/wordpress.mjs` |
-| Visitas, páginas, orígenes | Umami (sin cookies) | a diario | `collectors/umami.mjs` |
+| Visitas, páginas, orígenes | Matomo en tu hosting (o Umami) | a diario | `collectors/matomo.mjs` |
 | Clics, impresiones, búsquedas | Google Search Console | a diario | `collectors/searchconsole.mjs` |
 | Informe mensual | Lo anterior | día 1 desde las 9:00 | `collectors/reports.mjs` |
 
@@ -61,12 +61,10 @@ en un `.env` (copia `.env.example`); reinicia el servicio después de cambiarlo.
    completa en «Editar datos», desde la ficha de cada web.
 2. **PageSpeed.** Crea una clave de API de PageSpeed Insights en Google Cloud Console →
    `PAGESPEED_API_KEY`. Prueba con `npm run collect:pagespeed`.
-3. **Analítica (Umami).** Hoy las webs no tienen analítica. Umami es de código abierto, no usa
-   cookies (no añade nada al banner de consentimiento) y una sola instalación sirve para todas las
-   webs. Tiene que estar en internet, porque el script de cada web le manda las visitas: usa Umami
-   Cloud o instálalo en un servidor. Crea una web por cada sitio, pega su script en cada una y
-   guarda el ID en «Editar datos». Crea una API key en Settings → API keys → `UMAMI_URL` y
-   `UMAMI_API_KEY`.
+3. **Analítica (Matomo).** Ver «Instalar Matomo» más abajo. Cuando esté, pon en el `.env`
+   `MATOMO_URL` y `MATOMO_TOKEN`, guarda el ID de cada web en «Editar datos» y prueba con
+   `npm run collect:matomo`. (Si algún día usas Umami en su lugar, el panel también lo soporta:
+   `UMAMI_URL`, `UMAMI_API_KEY` y el ID de Umami de cada web.)
 4. **Search Console.** Crea una cuenta de servicio en Google Cloud, activa la «Google Search
    Console API», añade el correo de la cuenta de servicio como usuario en cada propiedad y pega el
    JSON en `GOOGLE_SERVICE_ACCOUNT_JSON`. En cada web, la propiedad es `sc-domain:ejemplo.es` o la
@@ -77,6 +75,35 @@ en un `.env` (copia `.env.example`); reinicia el servicio después de cambiarlo.
    no cambia nada en la web.
 6. **Correo (Resend).** Verifica tu dominio en Resend → `RESEND_API_KEY` y `MAIL_FROM`. Con
    `ALERT_EMAIL` recibes un aviso cuando una web cae y otro cuando vuelve.
+
+## Instalar Matomo
+
+Matomo es analítica de código abierto en PHP y MySQL: se instala en tu hosting, sirve para todas
+las webs sin límite y los datos se quedan en tu servidor.
+
+1. **Subdominio.** En el panel del hosting crea uno, p. ej. `stats.tudominio.es`, con su
+   certificado SSL (Let's Encrypt).
+2. **Base de datos.** Crea una base de datos MySQL/MariaDB y un usuario con todos los permisos
+   sobre ella. Apunta el servidor, el nombre, el usuario y la contraseña.
+3. **Archivos.** Descarga la última versión desde matomo.org (Download), súbela al directorio del
+   subdominio y descomprímela, de forma que `index.php` quede en la raíz del subdominio.
+4. **Instalador.** Abre `https://stats.tudominio.es` y sigue los pasos: comprobación del sistema,
+   datos de la base de datos, tu usuario administrador y la primera web.
+5. **Privacidad.** En Administración → Privacidad → Anonimizar datos, anonimiza al menos 2 bytes
+   de la IP. Y en el código de seguimiento de cada web añade `_paq.push(['disableCookies']);` antes
+   de `trackPageView`: así Matomo no guarda nada en el navegador del visitante y normalmente no hace
+   falta pedir consentimiento por la analítica (revísalo con tu texto legal).
+6. **Archivado.** Para que los informes estén al día sin depender de las visitas, crea una tarea
+   cron en el hosting cada hora: `php /ruta/a/matomo/console core:archive --url=https://stats.tudominio.es`
+   y desactiva después el archivado desde el navegador (Administración → Sistema → Configuración
+   general). Si tu hosting no tiene cron, déjalo como está: funciona, pero los informes son más lentos.
+7. **Cada web.** En Administración → Webs → Gestionar → «Añadir una web». La columna «ID» es el
+   número que va en el panel. El código de seguimiento está en Administración → Webs → Código de
+   seguimiento: pégalo en el `<head>` (en WordPress, con el plugin «Connect Matomo» o en la cabecera
+   del tema).
+8. **Token para el panel.** En tu usuario → Ajustes personales → Seguridad → Tokens de
+   autenticación → «Crear nuevo token». Se muestra una sola vez: cópialo a `MATOMO_TOKEN`. Puede
+   ser «solo peticiones seguras (POST)», que es como lo usa el panel.
 
 ## Copia de seguridad
 
@@ -96,11 +123,11 @@ está en marcha). Para copiarlo con el servicio parado, copia la carpeta `data/`
 ## Estado de las pruebas
 
 Comprobado en local: compilación, las pantallas con datos de ejemplo y con la base de datos local,
-alta y edición de webs, el servicio con sus tareas programadas y el recolector de disponibilidad
-contra webs reales.
+alta y edición de webs, el servicio con sus tareas programadas el recolector de disponibilidad
+contra webs reales, Search Console con una web real y Matomo contra un servidor simulado.
 
-Sin probar contra el servicio real (hacen falta tus cuentas): la respuesta real de PageSpeed y
-Umami, Search Console, el envío con Resend y el plugin dentro de un WordPress. Conviene activarlos
+Sin probar contra el servicio real (hacen falta tus cuentas): la respuesta real de PageSpeed,
+Matomo y Umami, el envío con Resend y el plugin dentro de un WordPress. Conviene activarlos
 de uno en uno siguiendo el orden de arriba.
 
 ## Límites conocidos

@@ -11,6 +11,7 @@
     "collect:uptime": "node --no-warnings=ExperimentalWarning collectors/uptime.mjs",
     "collect:pagespeed": "node --no-warnings=ExperimentalWarning collectors/pagespeed.mjs",
     "collect:wordpress": "node --no-warnings=ExperimentalWarning collectors/wordpress.mjs",
+    "collect:matomo": "node --no-warnings=ExperimentalWarning collectors/matomo.mjs",
     "collect:umami": "node --no-warnings=ExperimentalWarning collectors/umami.mjs",
     "collect:search": "node --no-warnings=ExperimentalWarning collectors/searchconsole.mjs",
     "reports:monthly": "node --no-warnings=ExperimentalWarning collectors/reports.mjs",

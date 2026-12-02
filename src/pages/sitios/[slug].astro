@@ -63,7 +63,7 @@ const scores = [['Rendimiento', 'performance'], ['Accesibilidad', 'accessibility
             <thead><tr><th>Página</th><th class="num">Visitas, 30 días</th></tr></thead>
             <tbody>{d.topPages.slice(0, 8).map((p) => <tr><td class="clip">{p.x}</td><td class="num">{num(p.y)}</td></tr>)}</tbody>
           </table>
-        ) : <p class="muted">Conecta Umami para ver las páginas más vistas.</p>}
+        ) : <p class="muted">Conecta la analítica (Matomo) para ver las páginas más vistas.</p>}
       </section>
 
       <section>
@@ -73,7 +73,7 @@ const scores = [['Rendimiento', 'performance'], ['Accesibilidad', 'accessibility
             <thead><tr><th>Origen</th><th class="num">Visitas, 30 días</th></tr></thead>
             <tbody>{d.topReferrers.slice(0, 8).map((p) => <tr><td class="clip">{p.x}</td><td class="num">{num(p.y)}</td></tr>)}</tbody>
           </table>
-        ) : <p class="muted">Conecta Umami para ver los orígenes del tráfico.</p>}
+        ) : <p class="muted">Conecta la analítica (Matomo) para ver los orígenes del tráfico.</p>}
       </section>
 
       <section class="wide">
