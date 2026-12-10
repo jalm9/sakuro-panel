@@ -11,10 +11,16 @@ $pidFile = Join-Path $root 'data\servicio.pid'
 
 function Stop-Servicio {
   if (Test-Path $pidFile) {
-    $servicePid = Get-Content $pidFile
-    # /T cierra también el servidor web y los recolectores que haya lanzado.
-    taskkill /PID $servicePid /T /F 2>$null | Out-Null
+    $servicePid = (Get-Content $pidFile -Raw).Trim()
     Remove-Item $pidFile -ErrorAction SilentlyContinue
+    # El archivo puede ser de una copia que ya se cerró: entonces no hay nada que detener.
+    if (-not (Get-Process -Id $servicePid -ErrorAction SilentlyContinue)) {
+      Write-Host 'El servicio no estaba en marcha.'
+      return
+    }
+    # /T cierra también el servidor web y los recolectores que haya lanzado. Se llama con cmd para
+    # que un aviso de taskkill no corte el script (con 'Stop', PowerShell 5.1 lo trata como error).
+    cmd /c "taskkill /PID $servicePid /T /F >nul 2>&1"
     Write-Host "Servicio detenido (proceso $servicePid)."
   } else {
     Write-Host 'El servicio no estaba en marcha.'
