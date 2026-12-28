@@ -4,6 +4,7 @@ import tls from 'node:tls';
 import { all, insert, upsert, mode } from '../lib/store.mjs';
 import { dayKey, duration } from '../lib/format.mjs';
 import { sendEmail, mailReady } from '../lib/mail.mjs';
+import { online } from '../lib/net.mjs';
 
 const TIMEOUT = 15000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -53,6 +54,11 @@ async function checkSite(site) {
   if (!r.ok) {
     await sleep(Number(process.env.RETRY_MS ?? 8000)); // un segundo intento evita falsas alarmas por un fallo puntual
     r = await ping(site.url);
+  }
+  // Sin respuesta y sin internet: el corte es de este equipo, así que no se anota como caída.
+  if (!r.ok && r.status === null && !(await online())) {
+    console.log(`omitida ${site.slug.padEnd(25)} sin conexión a internet en este equipo`);
+    return null;
   }
   const now = new Date();
   const [prev] = await all('site_state', { eq: { site_id: site.slug } });

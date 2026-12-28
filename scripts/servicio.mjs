@@ -2,11 +2,13 @@
 //   npm start  →  http://127.0.0.1:4321
 // Si el ordenador estuvo apagado, al arrancar se pone al día: comprueba la disponibilidad enseguida,
 // hace la recogida diaria si hoy aún no se hizo y prepara los informes del mes si faltan.
+// Las tareas esperan a que haya internet (al salir de la suspensión tarda unos segundos en volver).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { all, upsert, mode, DB_PATH } from '../lib/store.mjs';
+import { online } from '../lib/net.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(ROOT);
@@ -16,6 +18,8 @@ const TZ = process.env.PANEL_TIMEZONE || 'Europe/Madrid';
 const DAILY_HOUR = Number(process.env.DAILY_HOUR ?? 6);     // hora local a partir de la que se hace la recogida diaria
 const REPORTS_HOUR = Number(process.env.REPORTS_HOUR ?? 9); // hora local del día 1 para los informes
 const UPTIME_EVERY_MS = 15 * 60 * 1000;
+const RETRY_EVERY_MS = 60 * 60 * 1000; // espera antes de repetir lo que falló en la recogida diaria
+const MAX_RETRIES = 3;                 // reintentos por día
 const NODE_FLAGS = ['--no-warnings=ExperimentalWarning'];
 
 // Registro en data/logs/AAAA-MM.log, además de la consola.
@@ -86,6 +90,7 @@ const JOBS = {
     steps: [['disponibilidad', 'collectors/uptime.mjs']],
   },
   daily: {
+    retry: true,
     due: (last, now) => local(now).hour >= DAILY_HOUR && (!last || local(new Date(last.last_run_at)).date !== local(now).date),
     steps: [
       ['pagespeed', 'collectors/pagespeed.mjs'],
@@ -103,17 +108,46 @@ const JOBS = {
 };
 
 const running = new Set();
+const failures = new Map(); // tarea → { date, steps, tries }: lo que falló hoy y queda por repetir
+let offline = false;
+
+/** Pasos que toca ejecutar ahora: todos, solo los que fallaron, o ninguno. */
+function pending(job, def, last, now) {
+  if (def.due(last, now)) return { steps: def.steps, tries: 0 };
+  // Si el servicio se reinició tras un fallo de hoy, ya no se sabe qué paso falló: se repiten todos.
+  const f = failures.get(job) ?? (last?.last_ok === false ? { date: local(new Date(last.last_run_at)).date, steps: def.steps, tries: 0 } : null);
+  if (!def.retry || !f || f.date !== local(now).date || f.tries >= MAX_RETRIES) return null;
+  return now - new Date(last.last_run_at) >= RETRY_EVERY_MS ? { steps: f.steps, tries: f.tries + 1 } : null;
+}
 
 async function tick() {
   const now = new Date();
   const last = Object.fromEntries((await all('job_runs')).map((r) => [r.job, r]));
-  for (const [job, def] of Object.entries(JOBS)) {
-    if (running.has(job) || !def.due(last[job], now)) continue;
+  const todo = Object.entries(JOBS)
+    .filter(([job]) => !running.has(job))
+    .map(([job, def]) => [job, def, pending(job, def, last[job], now)])
+    .filter(([, , p]) => p);
+  if (!todo.length) return;
+
+  // Sin internet no se lanza ni se anota nada: se vuelve a mirar en el siguiente minuto.
+  if (!(await online())) {
+    if (!offline) log('Sin conexión a internet: las tareas esperan a que vuelva.');
+    offline = true;
+    return;
+  }
+  if (offline) log('Conexión recuperada.');
+  offline = false;
+
+  for (const [job, def, { steps, tries }] of todo) {
     running.add(job);
     (async () => {
-      let ok = true;
-      for (const [label, script] of def.steps) ok = (await run(label, [script])) && ok;
-      // Se anota aunque falle, para no repetirla cada minuto; el fallo queda en el registro.
+      if (tries) log(`[${job}] reintento ${tries} de ${MAX_RETRIES}: ${steps.map(([label]) => label).join(', ')}.`);
+      const failed = [];
+      for (const step of steps) if (!(await run(step[0], [step[1]]))) failed.push(step);
+      const ok = failed.length === 0;
+      if (def.retry && !ok) failures.set(job, { date: local(now).date, steps: failed, tries });
+      else failures.delete(job);
+      // Se anota aunque falle, para no repetirla cada minuto; lo que falló se reintenta más tarde (RETRY_EVERY_MS).
       await upsert('job_runs', { job, last_run_at: now.toISOString(), last_ok: ok }, ['job']);
       if (!ok) log(`[${job}] terminó con errores.`);
     })()

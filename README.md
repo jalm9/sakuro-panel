@@ -132,8 +132,10 @@ de uno en uno siguiendo el orden de arriba.
 
 ## Límites conocidos
 
-- Solo recoge datos con el ordenador encendido; la disponibilidad es orientativa, no un monitor al
-  segundo, y no avisará de una caída que ocurra con el equipo apagado.
+- Solo recoge datos con el ordenador encendido y con internet (sin conexión, las tareas esperan y no
+  se anotan caídas; si falla algo de la recogida diaria, se reintenta cada hora hasta tres veces). La
+  disponibilidad es orientativa, no un monitor al segundo, y no avisará de una caída que ocurra con el
+  equipo apagado.
 - La caducidad del dominio se anota a mano en «Editar datos».
 - Las webs no se pueden borrar desde el panel (borrarla elimina todo su historial).
 - El panel solo escucha en 127.0.0.1. Si algún día se quiere abrir a otros equipos, hay que poner
